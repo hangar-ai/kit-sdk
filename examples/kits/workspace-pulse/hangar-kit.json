@@ -1,0 +1,12 @@
+{
+  "schema": 3,
+  "id": "workspace-pulse",
+  "name": "Workspace Pulse",
+  "description": "Follow active tasks in the inspector and jump to the native board.",
+  "version": "1.0.0",
+  "extension": {
+    "api": 1,
+    "runtime": "node",
+    "main": "main.mjs"
+  }
+}

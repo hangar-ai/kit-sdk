@@ -1,0 +1,3 @@
+/target
+# Modules the examples build.
+/examples/kits/*/tabs/

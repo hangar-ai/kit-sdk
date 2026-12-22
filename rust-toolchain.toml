@@ -1,0 +1,7 @@
+# What this repository's workflow builds with, pinned so that a new lint does not
+# break it on a day nothing changed. A kit pins its own.
+[toolchain]
+channel = "1.99.1"
+profile = "minimal"
+targets = ["wasm32-unknown-unknown"]
+components = ["clippy", "rustfmt"]

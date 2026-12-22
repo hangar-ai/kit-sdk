@@ -1,0 +1,145 @@
+/** API 1. Hangar supplies this object when it calls activate in a Node extension. */
+export type Json = null | boolean | number | string | Json[] | { [key: string]: Json }
+export type Params = Record<string, Json>
+export type Disposable = { dispose(): void | Promise<void> }
+export type ViewSlot = 'navigator' | 'inspector' | 'bottomDock' | 'statusBarLeading'
+  | 'statusBarTrailing' | 'titleBarLeading' | 'titleBarTrailing' | 'overlay'
+
+/** Same camelCase widget tree as hangar-kit-ui Element, with numeric handler IDs. */
+export interface Widget {
+  type: string
+  children?: Widget[]
+  onPress?: number
+  [property: string]: unknown
+}
+export interface UiEvent {
+  view: number
+  handler: number
+  value?: { text?: string, bool?: boolean, index?: number, number?: number, [key: string]: unknown }
+}
+export interface View extends Disposable {
+  update(root: Widget): Promise<void>
+  /** Reveal a navigator, inspector or bottom dock tab. */
+  show(): Promise<void>
+}
+export interface Events {
+  'workspace.changed': { active: string | null }
+  'theme.changed': string
+  'locale.changed': string
+  'board.changed': null
+  'memory.changed': null
+  'kits.changed': null
+  'agent.event': { pane: string, event: Json }
+  'delivery.changed': { running: number, ended: string | null }
+  /** Number of missed events. Read the current snapshot again. */
+  'events.lost': number
+}
+export interface Command {
+  id: string
+  title: string
+  native: boolean
+  replaces?: string | null
+}
+export interface CommandOptions {
+  /** Native command ID to replace in this workspace. */
+  replaces?: string
+  /** One GPUI keystroke. secondary maps to Command on macOS and Ctrl elsewhere. */
+  shortcut?: string
+}
+export type TaskInput = {
+  title: string
+  description?: string
+  column?: string
+  labels?: string[]
+  priority?: number
+  depends_on?: string[]
+  owns?: string[]
+}
+export type Task = TaskInput & { id: string, column: string, assignee?: string | null }
+export type MemoryInput = { title: string, content: string, tags?: string[], scope?: 'workspace' | 'global' }
+export type MemoryEntry = MemoryInput & { id: string, workspace: string, agent: string }
+export interface Pane { id: string, name: string, cwd: string, agent: string, running: boolean }
+export type McpToolDefinition = {
+  description: string
+  inputSchema?: Params & { type: 'object', properties?: Params, required?: string[] }
+}
+export type McpCaller = { name: string, pane: string }
+export type McpNext = (args?: Params) => Promise<Json>
+export interface McpTools {
+  /** Effective Hangar server catalog in this project. Names have no server prefix. */
+  listTools(): Promise<Array<Required<McpToolDefinition> & { name: string }>>
+  registerTool(name: string, definition: McpToolDefinition,
+    handler: (args: Params, caller: McpCaller) => Json | Promise<Json>): Promise<Disposable>
+  /** Omit the handler to patch metadata only. Call next once to wrap the native implementation. */
+  modifyTool(name: string, patch: Partial<McpToolDefinition>,
+    handler?: (args: Params, next: McpNext, caller: McpCaller) => Json | Promise<Json>): Promise<Disposable>
+  hideTool(name: string): Promise<Disposable>
+}
+/**
+ * Export activate(context) by name or as a method on the default export.
+ * Optional deactivate() is for local cleanup only. Once shutdown starts,
+ * host requests reject with "Extension is stopping".
+ */
+export interface ExtensionContext {
+  readonly mcp: McpTools
+  readonly api: 1
+  readonly id: string
+  readonly version: string
+  readonly extensionPath: string
+  readonly subscriptions: Set<Disposable>
+  on(event: `extension.${string}`, listener: (event: Json) => void | Promise<void>): Disposable
+  publish(name: string, data?: Json): Promise<void>
+  actions: {
+    list(): Promise<string[]>
+    describe(name: string): Promise<{ schema: Json, definitions: Params, documentation: string | null }>
+    dispatch(name: string, data?: Params): Promise<void>
+  }
+  on<E extends keyof Events>(name: E, listener: (event: Events[E]) => void | Promise<void>): Disposable
+  request<T = Json>(method: string, params?: Params): Promise<T>
+  control<T = Json>(operation: string, args?: Params): Promise<T>
+  workspace: {
+    readonly id: string
+    readonly cwd: string
+    get(): Promise<Params & { name: string, id: string, cwd: string }>
+  }
+  settings: {
+    get(): Promise<Params>
+    update(patch: Params): Promise<void>
+  }
+  commands: {
+    list(): Promise<Command[]>
+    register(id: string, title: string, handler: (args: Json) => Json | void | Promise<Json | void>,
+      options?: CommandOptions): Promise<Disposable>
+    execute<T = Json>(id: string, args?: Json): Promise<T>
+    executeNative(id: string): Promise<void>
+  }
+  window: {
+    notify(message: string): Promise<void>
+    listNativeViews(): Promise<{ id: string, title: string, slot: Exclude<ViewSlot, 'overlay'> | 'canvas' }[]>
+    /** Replace a native view in its existing location until disposal. */
+    replaceView(id: string, target: string, root: Widget,
+      listener?: (event: UiEvent) => void | Promise<void>): Promise<View>
+    createView(id: string, title: string, slot: ViewSlot, root: Widget,
+      listener?: (event: UiEvent) => void | Promise<void>): Promise<View>
+  }
+  panes: {
+    list(): Promise<{ panes: Pane[], workspace: { name: string, cwd: string, open: boolean } }>
+    create(options: Params): Promise<Json>
+    read(pane: string, options?: Params): Promise<Json>
+    send(pane: string, text: string, options?: Params): Promise<Json>
+    close(pane: string): Promise<Json>
+  }
+  board: {
+    get(): Promise<{ tasks: Task[] }>
+    create(task: TaskInput): Promise<Task>
+    update(id: string, patch: Partial<TaskInput> & { assignee?: string, release?: boolean }): Promise<Task>
+    comment(id: string, text: string): Promise<Task>
+    delete(id: string): Promise<void>
+  }
+  memory: {
+    list(): Promise<MemoryEntry[]>
+    write(entry: MemoryInput): Promise<MemoryEntry>
+    update(id: string, patch: Partial<MemoryInput>): Promise<MemoryEntry>
+    delete(id: string): Promise<void>
+  }
+}

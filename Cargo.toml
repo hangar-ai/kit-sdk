@@ -1,0 +1,29 @@
+# The root Cargo.toml of github.com/hangar-ai/kit-sdk. A kit depends on a crate
+# of this repository by git, at a tag (README.md, "Versions").
+[workspace]
+resolver = "3"
+members = ["crates/*", "examples/kits/*/tab"]
+
+[workspace.package]
+# The SDK's own version, not Hangar's: a tag `v<version>` names it.
+version = "1.0.0"
+authors = ["simnJS"]
+license = "MIT"
+repository = "https://github.com/hangar-ai/kit-sdk"
+
+[workspace.dependencies]
+hangar-kit-ui = { path = "crates/hangar-kit-ui" }
+hangar-kit-sdk = { path = "crates/hangar-kit-sdk" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[workspace.metadata.publish]
+# The date of this version's commit, so that publishing the same files gives the
+# same commit, which the kits' Cargo.lock names. Set it with the version.
+released = "2026-12-22T00:00:00+00:00"
+
+# A small module opens sooner.
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

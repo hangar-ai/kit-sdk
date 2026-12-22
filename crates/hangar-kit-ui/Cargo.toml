@@ -1,0 +1,15 @@
+[package]
+name = "hangar-kit-ui"
+description = "The native interface library of Hangar kits: a tree of widgets and the events they send back"
+version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+edition = "2024"
+
+# No drawing here: a kit compiles this to WebAssembly, and Hangar draws the
+# tree. serde_json for the untyped params and results of calls, which are JSON
+# on the wire whatever the side.
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
