@@ -22,6 +22,12 @@ export interface View extends Disposable {
   /** Reveal a navigator, inspector or bottom dock tab. */
   show(): Promise<void>
 }
+/** What an agent reports. The kinds and their fields are in the reference. */
+export type AgentEvent = {
+  kind: 'hello' | 'session' | 'turn' | 'tool' | 'permission' | 'edit' | 'usage' | 'settings'
+    | 'ask' | 'retry' | 'limit' | 'dropped' | 'end'
+  [field: string]: Json
+}
 export interface Events {
   'workspace.changed': { active: string | null }
   'theme.changed': string
@@ -29,7 +35,7 @@ export interface Events {
   'board.changed': null
   'memory.changed': null
   'kits.changed': null
-  'agent.event': { pane: string, event: Json }
+  'agent.event': { pane: string, event: AgentEvent }
   'delivery.changed': { running: number, ended: string | null }
   /** Number of missed events. Read the current snapshot again. */
   'events.lost': number
@@ -43,22 +49,105 @@ export interface Command {
 export interface CommandOptions {
   /** Native command ID to replace in this workspace. */
   replaces?: string
-  /** One GPUI keystroke. secondary maps to Command on macOS and Ctrl elsewhere. */
+  /** One keystroke, such as secondary-alt-r. secondary is Command on macOS and Ctrl elsewhere. */
   shortcut?: string
 }
+export type Column = 'todo' | 'doing' | 'review' | 'done'
 export type TaskInput = {
   title: string
   description?: string
-  column?: string
+  /** todo when absent. */
+  column?: Column
   labels?: string[]
+  /** Higher is more urgent. 1 when absent. */
   priority?: number
+  /** IDs of the tasks this one waits for. */
   depends_on?: string[]
+  /** Paths and globs this task's worker may change. */
   owns?: string[]
 }
-export type Task = TaskInput & { id: string, column: string, assignee?: string | null }
-export type MemoryInput = { title: string, content: string, tags?: string[], scope?: 'workspace' | 'global' }
-export type MemoryEntry = MemoryInput & { id: string, workspace: string, agent: string }
-export interface Pane { id: string, name: string, cwd: string, agent: string, running: boolean }
+/** Dates are milliseconds since the epoch. */
+export interface Task {
+  id: string
+  title: string
+  description: string
+  column: Column
+  priority: number
+  assignee: string | null
+  labels: string[]
+  comments: { id: string, author: string, text: string, created_at: number }[]
+  depends_on: string[]
+  created_at: number
+  updated_at: number
+  order: number
+  /** When the task last entered doing. Absent in the other columns. */
+  doing_since?: number
+  owns?: string[]
+  /** How many workers were started on it. */
+  attempts?: number
+  /** What its agent last reported, percent from 0 to 100. */
+  progress?: { percent: number, note: string, at: number, by?: string }
+  /** What it waits for outside the board. */
+  blocked?: { reason: string, by: string, since: number, recheck?: string, human_only: boolean }
+  model?: string
+  effort?: string
+  account?: string
+}
+export type TaskPatch = Partial<TaskInput> & {
+  assignee?: string
+  /** true takes the assignee off. */
+  release?: boolean
+  order?: number
+}
+export type MemoryInput = {
+  title: string
+  content: string
+  tags?: string[]
+  /** workspace when absent. */
+  scope?: 'workspace' | 'global'
+}
+export interface MemoryEntry {
+  id: string
+  title: string
+  content: string
+  tags: string[]
+  scope: 'workspace' | 'global'
+  /** The folder of the project it was written from. */
+  workspace: string
+  /** Who wrote it. A kit writes under its ID. */
+  agent: string
+  created_at: number
+  updated_at: number
+}
+export type AgentName = 'claude' | 'codex' | 'opencode' | 'antigravity' | 'shell'
+export interface Pane {
+  id: string
+  name: string
+  cwd: string
+  agent: AgentName
+  /** Its process is alive. */
+  running: boolean
+  /** What its agent does. null for a shell, or when Hangar cannot tell. */
+  activity: 'working' | 'waiting' | 'yours' | 'idle' | null
+}
+export type PaneOptions = {
+  /** Unique across Hangar. The next free name when absent. */
+  name?: string
+  agent?: AgentName
+  /** Absolute, or relative to the project. */
+  cwd?: string
+  /** The first message of an agent's pane. */
+  prompt?: string
+  /** The name of a pane to open it next to. */
+  near?: string
+  focus?: boolean
+}
+export type SendOptions = {
+  /** A shell's pane: false types the text without Enter. */
+  submit?: boolean
+  /** Keys to press, such as enter, escape, up or ctrl+c. */
+  keys?: string[]
+}
 export type McpToolDefinition = {
   description: string
   inputSchema?: Params & { type: 'object', properties?: Params, required?: string[] }
@@ -124,15 +213,17 @@ export interface ExtensionContext {
   }
   panes: {
     list(): Promise<{ panes: Pane[], workspace: { name: string, cwd: string, open: boolean } }>
-    create(options: Params): Promise<Json>
-    read(pane: string, options?: Params): Promise<Json>
-    send(pane: string, text: string, options?: Params): Promise<Json>
-    close(pane: string): Promise<Json>
+    create(options?: PaneOptions): Promise<{ workspace: string, pane: Pick<Pane, 'id' | 'name' | 'agent' | 'cwd'> }>
+    /** The last lines of its terminal: 60 when absent, 1000 at most. */
+    read(pane: string, options?: { lines?: number }): Promise<{ pane: string, lines: number, text: string }>
+    /** Types into a shell, or gives an agent a message. */
+    send(pane: string, text?: string, options?: SendOptions): Promise<{ pane: string, sent?: boolean, queued?: boolean, delivery?: string }>
+    close(pane: string): Promise<{ closed: string, workspace: string }>
   }
   board: {
     get(): Promise<{ tasks: Task[] }>
     create(task: TaskInput): Promise<Task>
-    update(id: string, patch: Partial<TaskInput> & { assignee?: string, release?: boolean }): Promise<Task>
+    update(id: string, patch: TaskPatch): Promise<Task>
     comment(id: string, text: string): Promise<Task>
     delete(id: string): Promise<void>
   }

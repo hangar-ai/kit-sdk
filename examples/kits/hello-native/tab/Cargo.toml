@@ -7,7 +7,8 @@ publish = false
 
 # A cdylib is the module Hangar loads; the rlib is for `cargo test`, which
 # runs the tab on the host with hangar_kit_sdk::testing. A kit of its own
-# repository depends on the SDK by git or by version instead of this path.
+# repository depends on the SDK by git, at a tag:
+# https://hangarai.dev/docs/guides/native-tabs/
 [lib]
 crate-type = ["cdylib", "rlib"]
 

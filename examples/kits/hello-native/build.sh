@@ -3,8 +3,9 @@
 # Run from anywhere; needs `rustup target add wasm32-unknown-unknown` once.
 set -eu
 kit="$(cd "$(dirname "$0")" && pwd)"
-cd "$kit/../../.."
+cd "$kit/tab"
+target="$(cargo metadata --no-deps --format-version 1 | sed 's/.*"target_directory":"\([^"]*\)".*/\1/')"
 cargo build -p hello-native-tab --release --target wasm32-unknown-unknown
 mkdir -p "$kit/tabs"
-cp target/wasm32-unknown-unknown/release/hello_native_tab.wasm "$kit/tabs/hello.wasm"
+cp "$target"/wasm32-unknown-unknown/release/hello_native_tab.wasm "$kit/tabs/hello.wasm"
 echo "$kit/tabs/hello.wasm"

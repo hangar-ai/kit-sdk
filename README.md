@@ -4,7 +4,13 @@ A **kit** adds to [Hangar](https://hangarai.dev) what one project needs: tabs, s
 A **native tab** is Rust compiled to WebAssembly: it describes its page as widgets, and Hangar draws them itself, in your theme.
 It reaches only what its manifest asks for and you granted. This repository is the SDK to write one.
 
-The documentation is at **<https://hangarai.dev/docs>**.
+The documentation is at **<https://hangarai.dev/docs/>**, in English and in French:
+
+- [A native tab in Rust](https://hangarai.dev/docs/guides/native-tabs/), step by step.
+- Reference: the [Rust SDK](https://hangarai.dev/docs/reference/rust-sdk/), every [widget](https://hangarai.dev/docs/reference/widgets/), the [calls and events of a tab](https://hangarai.dev/docs/reference/tab-api/), the [manifest](https://hangarai.dev/docs/reference/manifest/), the [limits](https://hangarai.dev/docs/reference/limits/).
+- [Permissions](https://hangarai.dev/docs/guides/permissions/): what a kit asks for, and what the person sees.
+- [Recipes](https://hangarai.dev/docs/recipes/) to start from, and [publishing a kit](https://hangarai.dev/docs/guides/publish/).
+- An agent writes your kit? Give it [the rules and the prompt](https://hangarai.dev/docs/with-an-agent/), or the whole documentation in one file: [`llms-full.txt`](https://hangarai.dev/docs/llms-full.txt).
 
 ## A tab in Rust, from nothing to seen in Hangar
 
@@ -167,7 +173,7 @@ For a bigger tab (a form, a table, a note kept in the kit's data folder, English
 
 ## Extensions
 
-A kit can also be an **extension** (`"schema": 3`): a Node.js program that runs beside Hangar V4, the preview interface, and can register commands, replace native actions and views, and add tools for agents. It runs with all the rights of the person running Hangar, with no sandbox, so Hangar asks them to trust it first. Its types are in [`extensions/index.d.ts`](extensions/index.d.ts), and [`examples/kits/workspace-pulse`](examples/kits/workspace-pulse) is a working one: add its folder in **Kits** and choose **Trust and enable**. See <https://hangarai.dev/docs>.
+A kit can also be an **extension** (`"schema": 3`): a Node.js program that runs beside Hangar V4, the preview interface, and can register commands, replace native actions and views, and add tools for agents. It runs with all the rights of the person running Hangar, with no sandbox, so Hangar asks them to trust it first. Its types are in [`extensions/index.d.ts`](extensions/index.d.ts), and [`examples/kits/workspace-pulse`](examples/kits/workspace-pulse) is a working one: add its folder in **Kits** and choose **Trust and enable**. The [quickstart](https://hangarai.dev/docs/quickstart/) writes one from nothing; the reference has the whole [API](https://hangarai.dev/docs/reference/api/) and its [events](https://hangarai.dev/docs/reference/events/).
 
 ## Versions
 
